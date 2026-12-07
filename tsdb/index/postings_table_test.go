@@ -605,9 +605,12 @@ func TestReader_V4TOCBoundsAndFinalPostings(t *testing.T) {
 	require.Equal(t, toc.Postings, toc.LabelIndices)
 	require.Equal(t, toc.PostingsTable, toc.LabelIndicesTable)
 	require.Less(t, toc.Series, toc.Postings)
+	// Rewrite the final postings frame ([len | payload | padding | crc]) in place
+	// as a normal raw frame followed by top-level zero padding before PostingsTable.
 	end := int(toc.PostingsTable)
 	frameStart := end - 4 - rawLen - padding - crc32.Size
 	frame := data[frameStart:end]
+	// Confirm frameStart landed on the oversized final frame before mutating it.
 	require.EqualValues(t, rawLen+padding, binary.BigEndian.Uint32(frame))
 	binary.BigEndian.PutUint32(frame, uint32(rawLen))
 	binary.BigEndian.PutUint32(frame[4+rawLen:], crc32.Checksum(frame[4:4+rawLen], castagnoliTable))
